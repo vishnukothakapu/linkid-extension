@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "LinkID Auto-Fill",
+  "version": "1.0",
+  "description": "Automatically fill job applications with your LinkID links.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LinkID Auto-Fill"
+  },
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://linkid.qzz.io/*",
+      "http://localhost:3000/*"
+    ]
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://linkid.qzz.io/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
