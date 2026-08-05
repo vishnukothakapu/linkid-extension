@@ -342,3 +342,79 @@ input[type="text"]:focus {
   border: 1px solid rgba(239, 68, 68, 0.3);
   animation: fadeIn 0.3s ease-out;
 }
+
+.links-list-container {
+  margin-top: 16px;
+  text-align: left;
+}
+.links-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.links-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+/* Custom scrollbar for links */
+.links-container::-webkit-scrollbar {
+  width: 4px;
+}
+.links-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+.link-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+.link-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-main);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+.copy-btn {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.copy-btn:hover {
+  background: rgba(139, 92, 246, 0.4);
+  color: white;
+}
+.no-links {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 10px;
+}
+
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 20px;
+  opacity: 0.7;
+}
