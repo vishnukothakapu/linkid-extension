@@ -27,35 +27,51 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+// The latest profile request; Auto-Fill waits for it.
+let refresh = Promise.resolve();
+
 function checkAuth() {
-  chrome.storage.local.get(['linkid_user', 'linkid_links', 'connectedUser'], async (result) => {
-    // If we just got connectedUser from the web auth, we need to fetch the profile
-    if (result.connectedUser && !result.linkid_user) {
-      await fetchAndStoreUser(result.connectedUser);
+  chrome.storage.local.get(['linkid_user', 'linkid_links', 'connectedUser'], (result) => {
+    // v1.0 kept the previous account's profile after a switch. Never show or fill that one.
+    if (result.linkid_user && result.linkid_user.username !== result.connectedUser) {
+      chrome.storage.local.remove(['linkid_user', 'linkid_links'], checkAuth);
       return;
     }
 
     if (result.linkid_user) {
       showReadyState(result.linkid_user, result.linkid_links);
-    } else {
+    } else if (!result.connectedUser) {
       showConnectState();
+    }
+
+    // Links change on LinkID, so the saved copy is refetched every time.
+    if (result.connectedUser) {
+      refresh = fetchAndStoreUser(result.connectedUser);
     }
   });
 }
 
 async function fetchAndStoreUser(username) {
   try {
-    const res = await fetch(`${API_BASE}/${username}`);
+    const res = await fetch(`${API_BASE}/${username}`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error('User not found');
     const data = await res.json();
-    chrome.storage.local.set({ linkid_user: data.user, linkid_links: data.links }, () => {
-      showReadyState(data.user, data.links);
+    // The user may have disconnected or switched accounts while this was in flight.
+    const { connectedUser } = await chrome.storage.local.get(['connectedUser']);
+    if (connectedUser !== username) return;
+    await chrome.storage.local.set({
+      connectedUser: data.user.username || username, // differs after a rename on LinkID
+      linkid_user: data.user,
+      linkid_links: data.links
     });
+    showReadyState(data.user, data.links);
   } catch (err) {
     console.error(err);
+    const saved = await chrome.storage.local.get(['linkid_user', 'connectedUser']);
+    if (saved.linkid_user || saved.connectedUser !== username) return;
+    showConnectState(); // hides errorMsg, so it must run before the error is shown
     errorMsg.textContent = 'Error connecting profile.';
     errorMsg.classList.remove('hidden');
-    showConnectState();
   }
 }
 
@@ -157,6 +173,7 @@ autoFillBtn.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab) throw new Error('No active tab');
 
+    await refresh;
     const result = await chrome.storage.local.get(['linkid_links']);
     const links = result.linkid_links || [];
 
