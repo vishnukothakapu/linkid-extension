@@ -32,6 +32,12 @@ let refresh = Promise.resolve();
 
 function checkAuth() {
   chrome.storage.local.get(['linkid_user', 'linkid_links', 'connectedUser'], (result) => {
+    // v1.0 kept the previous account's profile after a switch. Never show or fill that one.
+    if (result.linkid_user && result.linkid_user.username !== result.connectedUser) {
+      chrome.storage.local.remove(['linkid_user', 'linkid_links'], checkAuth);
+      return;
+    }
+
     if (result.linkid_user) {
       showReadyState(result.linkid_user, result.linkid_links);
     } else if (!result.connectedUser) {
@@ -53,7 +59,11 @@ async function fetchAndStoreUser(username) {
     // The user may have disconnected or switched accounts while this was in flight.
     const { connectedUser } = await chrome.storage.local.get(['connectedUser']);
     if (connectedUser !== username) return;
-    await chrome.storage.local.set({ linkid_user: data.user, linkid_links: data.links });
+    await chrome.storage.local.set({
+      connectedUser: data.user.username || username, // differs after a rename on LinkID
+      linkid_user: data.user,
+      linkid_links: data.links
+    });
     showReadyState(data.user, data.links);
   } catch (err) {
     console.error(err);

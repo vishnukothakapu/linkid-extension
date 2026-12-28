@@ -261,6 +261,38 @@ test('a failed first load shows the error message', async () => {
   assert.strictEqual(ext.error(), 'Error connecting profile.');
 });
 
+test('a profile saved for another account is never shown, even if the request fails', async () => {
+  // v1.0 left this behind after switching from asha to bob.
+  const ext = extension({ ...saved(OLD), connectedUser: 'bob' });
+  await ext.openPopup();
+  assert.strictEqual(ext.screen().ready, false);
+  assert.deepStrictEqual(ext.store, { connectedUser: 'bob' });
+  assert.strictEqual(ext.fetches[0].url.split('/').pop(), 'bob');
+
+  ext.fetches[0].reject();
+  await tick();
+  assert.deepStrictEqual(ext.screen(), CONNECT);
+  assert.strictEqual(ext.error(), 'Error connecting profile.');
+});
+
+test('a renamed account stays connected under its new username', async () => {
+  const RENAMED = profile('asha-new', 'Asha New', urls(NEW));
+  const ext = extension(saved(OLD));
+  await ext.openPopup();
+  ext.fetches[0].reply(RENAMED);
+  await tick();
+  assert.deepStrictEqual(ext.store, saved(RENAMED));
+
+  // The next open uses the new username and still has the saved copy if it fails.
+  await ext.openPopup();
+  const request = ext.fetches.at(-1);
+  assert.strictEqual(request.url.split('/').pop(), 'asha-new');
+  request.reject();
+  await tick();
+  assert.deepStrictEqual(ext.screen(), READY);
+  assert.deepStrictEqual(ext.store, saved(RENAMED));
+});
+
 test('approving the same account again refreshes an open popup', async () => {
   const ext = extension(saved(OLD));
   await ext.openPopup();
